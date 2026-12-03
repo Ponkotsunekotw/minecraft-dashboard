@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玩家中心 · Minecraft 26.3 用戶版 Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body { overflow-y: auto; height: auto; min-height: 100dvh; }
+    .join-wrapper {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .join-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .join-hero h1 { font-size: 20px; font-weight: 700; }
+    .join-hero p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-base);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .auth-tab-btn {
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .auth-tab-btn.active {
+      background: var(--bg-elevated);
+      color: var(--accent);
+    }
+    .success-box {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .addr-copy-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .player-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 768px) {
+      .player-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main class="join-wrapper">
+    <header class="join-hero">
+      <div class="hero-left">
+        <div class="brand-icon">⛏</div>
+        <div>
+          <h1>Minecraft 26.3 玩家中心</h1>
+          <p id="join-server-meta">版本：26.3 (PaperMC) · 請先登入或註冊帳號</p>
+        </div>
+      </div>
+      <button type="button" id="btn-player-logout" class="btn btn-secondary btn-sm" hidden>登出</button>
+    </header>
+
+    <!-- 第一級：未登入前（登入 / 首次註冊切換） -->
+    <section id="stage-register" class="card">
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab-btn active" id="tab-btn-login">已有帳號登入</button>
+        <button type="button" class="auth-tab-btn" id="tab-btn-register">首次註冊（加入白名單）</button>
+      </div>
+
+      <!-- 登入表單 -->
+      <form id="player-login-form" class="quick-player-form">
+        <p class="hint-text">使用您的 <strong>Minecraft Java ID</strong> 與自訂個人密碼登入用戶面板。</p>
+        <div class="form-group">
+          <label for="login-username">Minecraft Java ID</label>
+          <input id="login-username" type="text" autocomplete="username" placeholder="例如：Steve_TW" pattern="[A-Za-z0-9_]{3,16}" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">個人密碼</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="請輸入您設定的密碼" required />
+        </div>
+        <div id="player-login-error" class="login-error" hidden></div>
+        <button type="submit" id="btn-player-login" class="btn btn-primary">登入玩家中心</button>
+      </form>
+
+      <!-- 首次註冊表單 -->
+      <form id="join-form" class="quick-player-form" hidden>
+        <p class="hint-text">首次加入請輸入 <strong>Minecraft Java ID</strong>、服主提供的<strong>通關密碼</strong>，並設定您的<strong>個人登入密碼</strong>。</p>
+        <div class="form-group">
+          <label for="join-username">Minecraft Java ID</label>
+          <input id="join-username" type="text" autocomplete="username" placeholder="例如：Steve_TW" pattern="[A-Za-z0-9_]{3,16}" required />
+        </div>
+        <div class="form-group">
+          <label for="join-code">服主通關密碼（Invite Code）</label>
+          <input id="join-code" type="password" autocomplete="current-password" placeholder="請輸入服主提供的通關密碼" required />
+        </div>
+        <div class="form-group">
+          <label for="join-password">設定個人密碼（至少 6 碼，供日後登入使用）</label>
+          <input id="join-password" type="password" autocomplete="new-password" minlength="6" placeholder="設定 6 碼以上個人密碼" required />
+        </div>
+        <div id="join-error" class="login-error" hidden></div>
+        <button type="submit" id="btn-join-submit" class="btn btn-primary">✓ 註冊並加入白名單</button>
+      </form>
+    </section>
+
+    <!-- 第二級：登入後的用戶版 Dashboard -->
+    <div id="stage-verified" hidden style="display:flex; flex-direction:column; gap:18px;">
+      <!-- 角色狀態 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">角色狀態總覽</div>
+          <span id="player-online-badge" class="status-badge offline">離線</span>
+        </div>
+        <div class="player-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">白名單 / 身分</div>
+            <div class="kpi-value" id="p-role" style="font-size:18px;">-</div>
+            <div class="kpi-sub" id="p-uuid">UUID: -</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">累積遊玩時數</div>
+            <div class="kpi-value" id="p-playtime">--</div>
+            <div class="kpi-sub">小時</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">擊殺怪物</div>
+            <div class="kpi-value" id="p-kills">--</div>
+            <div class="kpi-sub" id="p-pkills">玩家擊殺: --</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">死亡次數</div>
+            <div class="kpi-value" id="p-deaths">--</div>
+            <div class="kpi-sub" id="p-server-state">伺服器: -</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">經驗值等級</div>
+            <div class="kpi-value" id="p-xp-level">--</div>
+            <div class="kpi-sub" id="p-xp-progress">進度: --%</div>
+          </div>
+        </div>
+        <div style="margin-top: 12px;">
+          <div class="kpi-label" style="margin-bottom: 6px;">🎒 當前背包物品</div>
+          <div id="p-inventory-list" style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span class="hint-text">載入中...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 離線掛機分身 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">🤖 離線掛機分身（一人限 1 個）</div>
+          <span id="afk-bot-badge" class="status-badge offline">未啟動</span>
+        </div>
+        <p class="hint-text">不需輸入座標，系統會直接從您最後離線的座標與視角生成假人掛機；當您本人上線遊戲時，假人會自動解除。</p>
+        <div id="afk-bot-info" class="hint-text" hidden></div>
+        <label class="toggle-inline">
+          <input type="checkbox" id="chk-afk-attack" checked />
+          <span>預設每秒攻擊一次（離線刷經驗 / 刷怪塔）</span>
+        </label>
+        <div class="addr-copy-row">
+          <button type="button" id="btn-afk-start" class="btn btn-primary btn-sm">▶ 啟動離線掛機</button>
+          <button type="button" id="btn-afk-stop" class="btn btn-danger btn-sm" disabled>■ 停止掛機</button>
+        </div>
+      </section>
+
+      <!-- 連線位址與必須模組 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">伺服器連線與必須模組下載</div>
+        </div>
+        <div class="success-box">
+          <div>請在 Minecraft 26.3「多人遊戲」輸入以下伺服器位址：</div>
+          <div class="addr-copy-row">
+            <code id="join-server-addr" class="ip-code">-</code>
+            <button type="button" id="btn-copy-addr" class="btn btn-primary btn-sm">📋 複製位址</button>
+          </div>
+        </div>
+        <div id="public-mods-list" class="list-container"></div>
+      </section>
+
+      <!-- 離線模組設定（預留架構，暫時隱藏） -->
+      <section id="section-offline-settings" class="card" hidden>
+        <div class="card-header">
+          <div class="card-title">離線模組設定（預留功能）</div>
+          <button type="button" id="btn-save-offline-settings" class="btn btn-primary btn-sm">💾 儲存離線設定</button>
+        </div>
+        <p class="hint-text">預留給未來伺服器端／客戶端模組同步使用的個人離線偏好設定。</p>
+        <form id="offline-settings-form" class="settings-grid">
+          <div class="form-group">
+            <label for="opt-profile">模組設定檔 (Profile)</label>
+            <select id="opt-profile">
+              <option value="default">預設 (Default)</option>
+              <option value="performance">效能優先 (Performance)</option>
+              <option value="visuals">光影特效 (Visuals)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="opt-voice">預設語音頻道 (Voice Group)</label>
+            <input id="opt-voice" type="text" placeholder="選填，例如：生存小隊" />
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="opt-notes">個人模組備註 / 自訂參數</label>
+            <input id="opt-notes" type="text" placeholder="選填" />
+          </div>
+          <div class="form-group checkbox-group">
+            <label><input id="opt-autosync" type="checkbox" checked /> 允許啟動時自動檢查並同步伺服器必須模組</label>
+          </div>
+        </form>
+      </section>
+
+      <!-- 修改個人密碼 -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">帳號安全 · 修改個人密碼</div>
+        </div>
+        <form id="change-password-form" class="settings-grid">
+          <div class="form-group">
+            <label for="cp-current">目前密碼</label>
+            <input id="cp-current" type="password" autocomplete="current-password" required />
+          </div>
+          <div class="form-group">
+            <label for="cp-new">新密碼（至少 6 碼）</label>
+            <input id="cp-new" type="password" autocomplete="new-password" minlength="6" required />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-secondary btn-sm">更新密碼</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script src="join.js"></script>
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MC 26.3 Server Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Native Dialog Login Gate -->
+  <dialog id="login-dialog" class="login-dialog">
+    <form id="login-form" class="login-card">
+      <div class="brand-icon">⛏</div>
+      <h2>CraftPanel 管理登入</h2>
+      <p class="hint-text">請輸入 Dashboard 管理密碼以存取公網控制台。</p>
+      <div class="form-group">
+        <label for="login-password">管理密碼</label>
+        <input id="login-password" type="password" autocomplete="current-password" placeholder="輸入管理密碼..." required />
+      </div>
+      <div id="login-error" class="login-error" hidden></div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">登入面板</button>
+    </form>
+  </dialog>
+
+  <div class="app-shell" id="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">⛏</div>
+        <div>
+          <div class="brand-title">CraftPanel</div>
+          <div class="brand-sub">PaperMC 26.3</div>
+        </div>
+        <button type="button" id="btn-sidebar-close" class="icon-btn mobile-only" aria-label="關閉選單">✕</button>
+      </div>
+
+      <nav class="nav-menu" aria-label="主要導覽">
+        <button type="button" class="nav-item active" data-tab="console">
+          <span class="nav-icon">⌘</span>
+          <span>總覽與控制台</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="players">
+          <span class="nav-icon">👥</span>
+          <span>玩家與權限</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙</span>
+          <span>伺服器設定</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="files">
+          <span class="nav-icon">📦</span>
+          <span>模組與版本</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="backups">
+          <span class="nav-icon">💾</span>
+          <span>世界備份</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="network">
+          <span class="nav-icon">🌐</span>
+          <span>連線與 playit.gg</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="ws-indicator">
+          <span id="ws-dot" class="dot offline"></span>
+          <span id="ws-text">等待驗證...</span>
+        </div>
+        <div class="java-badge">Runtime: Java 25</div>
+        <button type="button" id="btn-logout" class="btn btn-secondary btn-sm" style="margin-top: 6px;">登出面板</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="status-group">
+          <button type="button" id="btn-sidebar-toggle" class="icon-btn" aria-label="切換左側選單" aria-expanded="true">☰</button>
+          <span id="server-status-badge" class="status-badge offline">
+            <span class="pulse-dot"></span>
+            <span id="server-status-text">已離線</span>
+          </span>
+          <span class="version-pill" id="server-version">26.3 (PaperMC)</span>
+        </div>
+
+        <div class="power-controls">
+          <button type="button" id="btn-start" class="btn btn-primary">▶ 啟動伺服器</button>
+          <button type="button" id="btn-restart" class="btn btn-secondary" disabled>↻ 重新啟動</button>
+          <button type="button" id="btn-stop" class="btn btn-danger" disabled>■ 停止</button>
+        </div>
+      </header>
+
+      <!-- Tab: Console & Overview -->
+      <section id="tab-console" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">線上玩家</div>
+            <div class="kpi-value" id="kpi-players">0 / 20</div>
+            <div class="kpi-sub" id="kpi-players-list">目前無玩家在線</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">系統記憶體</div>
+            <div class="kpi-value" id="kpi-ram">--%</div>
+            <div class="kpi-sub" id="kpi-ram-detail">-- / -- GB</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">CPU 使用率</div>
+            <div class="kpi-value" id="kpi-cpu">--%</div>
+            <div class="kpi-sub" id="kpi-jvm-ram">JVM 分配: 2G ~ 4G</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">運行時間</div>
+            <div class="kpi-value" id="kpi-uptime">00:00:00</div>
+            <div class="kpi-sub" id="kpi-port">Port: 25565</div>
+          </div>
+        </div>
+
+        <div class="card console-card">
+          <div class="card-header">
+            <div class="card-title">即時伺服器控制台 (Live Console)</div>
+            <div class="console-actions">
+              <button type="button" class="chip-btn" data-cmd="list">list</button>
+              <button type="button" class="chip-btn" data-cmd="tps">tps</button>
+              <button type="button" class="chip-btn" data-cmd="save-all">save-all</button>
+              <button type="button" class="chip-btn" data-cmd="time set day">白天</button>
+              <button type="button" class="chip-btn" data-cmd="weather clear">晴天</button>
+              <label class="toggle-inline">
+                <input type="checkbox" id="auto-scroll" checked />
+                <span>自動捲動</span>
+              </label>
+            </div>
+          </div>
+          <div id="console-output" class="console-output"></div>
+          <form id="console-form" class="console-input-row">
+            <span class="prompt-char">&gt;</span>
+            <input type="text" id="console-input" placeholder="輸入 Minecraft 伺服器指令（例如: op PlayerName, whitelist add PlayerName）..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary">傳送</button>
+          </form>
+          <form id="nl-console-form" class="console-input-row nl-console-row">
+            <span class="nl-badge">AI 模式</span>
+            <input type="text" id="nl-console-input" placeholder="輸入自然語言（例: 給我一把鋒利五附魔劍 / 在我面前建造一個 30x30 的石頭平台）..." autocomplete="off" />
+            <button type="button" id="btn-nl-preview" class="btn btn-secondary btn-sm">轉換預覽</button>
+            <button type="submit" class="btn btn-primary btn-sm">一鍵執行</button>
+          </form>
+          <div id="nl-preview-bar" class="nl-preview-bar hidden">
+            <span class="nl-preview-label">轉換指令：</span>
+            <code id="nl-preview-cmd" class="nl-preview-cmd"></code>
+            <span id="nl-preview-desc" class="nl-preview-desc"></span>
+            <button type="button" id="btn-nl-apply" class="chip-btn">填入上方編輯</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Players -->
+      <section id="tab-players" class="tab-panel">
+        <div class="players-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">線上玩家</div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-players">↻ 重新整理</button>
+            </div>
+            <div id="online-players-list" class="list-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">快速玩家操作</div>
+            </div>
+            <div class="quick-player-form">
+              <input type="text" id="player-action-name" placeholder="輸入玩家 ID (Minecraft Username)" />
+              <div class="action-btn-grid">
+                <button type="button" class="btn btn-primary btn-sm" data-paction="giveXp30">✨ 賦予 30 等經驗</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-paction="setSpawnpoint">📍 設定重生點</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-paction="returnSpawnpoint">🏠 回到重生點</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-paction="op">設為 OP</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-paction="deop">取消 OP</button>
+                <button type="button" class="btn btn-danger btn-sm" data-paction="ban">封鎖 (Ban)</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-paction="pardon">解除封鎖</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">白名單 (Whitelist)</div></div>
+            <div id="whitelist-list" class="list-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">管理員 (OPs) &amp; 封鎖名單</div></div>
+            <div id="ops-list" class="list-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">玩家與綽號對應（AI 模式用）</div>
+            </div>
+            <form id="form-player-alias" class="quick-player-form" style="margin-bottom: 10px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="input-alias-name" placeholder="綽號（例: 我、阿明）" style="flex:1; min-width:110px;" required />
+                <input type="text" id="input-alias-player" placeholder="Minecraft ID（例: lolicon0924）" style="flex:1; min-width:140px;" required />
+                <button type="submit" class="btn btn-primary btn-sm">新增 / 更新</button>
+              </div>
+            </form>
+            <div id="aliases-list" class="list-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">伺服器與安全性設定</div>
+            <button type="button" class="btn btn-primary" id="btn-save-settings">💾 儲存設定</button>
+          </div>
+          <p class="hint-text">修改 Minecraft 設定後，請重新啟動伺服器以套用變更。</p>
+          <form id="settings-form" class="settings-grid">
+            <div class="form-group">
+              <label>伺服器名稱 (MOTD)</label>
+              <input type="text" name="motd" />
+            </div>
+            <div class="form-group">
+              <label>伺服器連接埠 (server-port)</label>
+              <input type="number" name="server-port" />
+            </div>
+            <div class="form-group">
+              <label>最大玩家人數 (max-players)</label>
+              <input type="number" name="max-players" />
+            </div>
+            <div class="form-group">
+              <label>遊戲模式 (gamemode)</label>
+              <select name="gamemode">
+                <option value="survival">生存 (Survival)</option>
+                <option value="creative">創造 (Creative)</option>
+                <option value="adventure">冒險 (Adventure)</option>
+                <option value="spectator">旁觀 (Spectator)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>難度 (difficulty)</label>
+              <select name="difficulty">
+                <option value="peaceful">和平 (Peaceful)</option>
+                <option value="easy">簡單 (Easy)</option>
+                <option value="normal">普通 (Normal)</option>
+                <option value="hard">困難 (Hard)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>視距 (view-distance)</label>
+              <input type="number" name="view-distance" min="4" max="32" />
+            </div>
+            <div class="form-group">
+              <label>模擬距離 (simulation-distance)</label>
+              <input type="number" name="simulation-distance" min="4" max="32" />
+            </div>
+            <div class="form-group">
+              <label>世界種子碼 (level-seed)</label>
+              <input type="text" name="level-seed" placeholder="留空為隨機" />
+            </div>
+            <div class="form-group">
+              <label>JVM 最小記憶體 (Xms)</label>
+              <input type="text" name="minRam" placeholder="2G" />
+            </div>
+            <div class="form-group">
+              <label>JVM 最大記憶體 (Xmx)</label>
+              <input type="text" name="maxRam" placeholder="4G" />
+            </div>
+            <div class="form-group">
+              <label>變更 Dashboard 登入密碼（選填，至少 6 碼）</label>
+              <input type="password" name="newPassword" autocomplete="new-password" placeholder="不變更請留空" />
+            </div>
+            <div class="form-group checkbox-group">
+              <label><input type="checkbox" name="white-list" /> 啟用白名單 (white-list)</label>
+              <label><input type="checkbox" name="online-mode" /> 正版驗證 (online-mode)</label>
+              <label><input type="checkbox" name="pvp" /> 允許玩家對戰 (pvp)</label>
+              <label><input type="checkbox" name="enable-command-block" /> 啟用指令方塊 (enable-command-block)</label>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Tab: Mods & Server Versions -->
+      <section id="tab-files" class="tab-panel">
+        <div class="players-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">玩家端必須模組（顯示於註冊頁供下載）</div>
+            </div>
+            <p class="hint-text">支援 <code>.jar</code>、<code>.zip</code>、<code>.mrpack</code>，上傳後朋友可在 <code>/join</code> 註冊頁直接下載。</p>
+            <form id="form-upload-client-mod" class="quick-player-form">
+              <input type="file" id="input-client-mod" accept=".jar,.zip,.mrpack" required />
+              <button type="submit" class="btn btn-primary btn-sm">⬆ 上傳玩家必須模組</button>
+            </form>
+            <div id="client-mods-list" class="list-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">伺服器外掛 / 模組 (plugins/)</div>
+            </div>
+            <p class="hint-text">上傳 PaperMC 伺服器端 <code>.jar</code> 外掛，重啟伺服器後生效。</p>
+            <form id="form-upload-plugin" class="quick-player-form">
+              <input type="file" id="input-plugin" accept=".jar" required />
+              <button type="submit" class="btn btn-primary btn-sm">⬆ 上傳伺服器外掛</button>
+            </form>
+            <div id="plugins-list" class="list-container"></div>
+          </div>
+
+          <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-header">
+              <div class="card-title">伺服器核心版本管理 (server/*.jar)</div>
+            </div>
+            <p class="hint-text">可上傳新版 PaperMC / Purpur 等 <code>.jar</code> 核心，並一鍵切換使用版本（重啟伺服器套用）。</p>
+            <form id="form-upload-server-jar" class="quick-player-form">
+              <input type="file" id="input-server-jar" accept=".jar" required />
+              <label class="toggle-inline">
+                <input type="checkbox" id="chk-activate-jar" checked />
+                <span>上傳後立即切換為啟動核心</span>
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">⬆ 上傳新版伺服器核心</button>
+            </form>
+            <div id="server-jars-list" class="list-container"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Backups -->
+      <section id="tab-backups" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">世界存檔備份 (Backups)</div>
+            <button type="button" class="btn btn-primary" id="btn-create-backup">＋ 立即備份世界</button>
+          </div>
+          <p class="hint-text">備份檔會儲存在 <code>backups/</code> 資料夾中，包含 world、world_nether 與 world_the_end。</p>
+          <div id="backups-list" class="list-container"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Network & playit.gg -->
+      <section id="tab-network" class="tab-panel">
+        <div class="network-cards">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">朋友註冊頁短網址與通關密碼</div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-regen-shorturl">🔄 更新短網址</button>
+            </div>
+            <div class="ip-box">
+              <div class="ip-row">
+                <span class="ip-label">註冊頁短網址（點擊複製）</span>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <code id="net-short-url" class="ip-code">尚未產生（請先設定公網網址）</code>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-copy-shorturl">📋 複製短網址</button>
+                </div>
+              </div>
+              <div class="ip-row">
+                <span class="ip-label">完整註冊頁網址 (/join)</span>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <code id="net-join-url" class="ip-code">-</code>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-joinurl">複製</button>
+                </div>
+              </div>
+            </div>
+            <form id="invite-form" class="settings-grid">
+              <div class="form-group">
+                <label>朋友註冊通關密碼 (Invite Code)</label>
+                <input type="text" id="input-invite-code" required />
+              </div>
+              <div class="form-group">
+                <label>公開遊戲連線位址 (顯示於註冊成功頁)</label>
+                <input type="text" id="input-server-address" placeholder="woody-eden.tun.ply.gg" required />
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label>Dashboard 公網 Base URL（自動偵測 ServerHub，或手動填入如 https://xxx.trycloudflare.com）</label>
+                <input type="url" id="input-public-base-url" placeholder="https://..." />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm">💾 儲存並更新短網址</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">朋友連線方案：playit.gg（已選用方案一）</div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-start-playit">▶ 啟動 playit.gg 代理</button>
+            </div>
+            <p class="hint-text">
+              已下載 <code>playit.exe</code> 至專案根目錄。首次啟動時會開啟一個視窗／連結要求您登入 playit.gg 帳號並新增 <strong>Minecraft Java</strong> 通道（指向本機 <code>25565</code> 埠），完成後即可將取得的 <code>*.joinmc.link</code> 位址給朋友連線。建議同步於「伺服器設定」開啟白名單。
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><div class="card-title">本機偵測到的連線位址</div></div>
+            <div class="ip-box">
+              <div class="ip-row">
+                <span class="ip-label">Tailscale 虛擬 IP（你自己連回用）</span>
+                <code id="net-tailscale-ip" class="ip-code">偵測中...</code>
+              </div>
+              <div class="ip-row">
+                <span class="ip-label">區網 IP（同 Wi-Fi / 區域網路）</span>
+                <code id="net-lan-ip" class="ip-code">偵測中...</code>
+              </div>
+              <div class="ip-row">
+                <span class="ip-label">本機測試位址</span>
+                <code class="ip-code">localhost:25565</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "id": "minecraft-dashboard",
+  "name": "Minecraft 26.3 Web Dashboard",
+  "version": "1.0.0",
+  "entry_command": ["node", "server.js"],
+  "port": 3000,
+  "health_url": "http://127.0.0.1:3000/api/health",
+  "enable_tunnel": false,
+  "description": "Minecraft 26.3 PaperMC Web 管理面板（含登入驗證）"
+}

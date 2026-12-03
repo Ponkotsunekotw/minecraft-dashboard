@@ -1,0 +1,15 @@
+{
+  "name": "minecraft-web-dashboard",
+  "version": "1.0.0",
+  "description": "Modern Web Dashboard for Minecraft 26.3 PaperMC Server",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.5.0",
+    "ws": "^8.18.3"
+  }
+}
